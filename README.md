@@ -1,36 +1,83 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Marathon Scan
 
-## Getting Started
+A Next.js marathon QR checkpoint scanning system. Marshals scan participant bib QR codes (`RN001`, `RN002`, …) at checkpoints without stopping the camera. Includes a live dashboard and public leaderboard.
 
-First, run the development server:
+## Features
+
+- **Continuous QR scanning** — camera stays active; dedup prevents double-scans
+- **Checkpoint marshal stations** — bookmarkable URLs per checkpoint
+- **Live dashboard** — stats, activity feed, participant search, printable QR sheet
+- **Leaderboard** — auto-refreshing rankings with TV auto-scroll mode
+- **Brutalist UI** — white + neo green design system on Tailwind CSS v4
+
+## Quick Start
 
 ```bash
+npm install
+npx prisma migrate dev --name init
+npm run db:seed
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Marshal Checkpoint URLs
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Share these URLs with marshals at each station:
 
-## Learn More
+| Checkpoint | URL |
+|------------|-----|
+| Starting Line | `/marshal/start` |
+| CP 1 | `/marshal/cp1` |
+| CP 2 | `/marshal/cp2` |
+| Finish Line | `/marshal/finish` |
 
-To learn more about Next.js, take a look at the following resources:
+**Note:** Camera requires HTTPS or `localhost`. Allow camera permission when prompted.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Pages
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Route | Purpose |
+|-------|---------|
+| `/` | Home — links to all sections |
+| `/dashboard` | Admin dashboard with live stats |
+| `/leaderboard` | Public rankings |
+| `/marshal/[checkpoint]` | Full-screen QR scanner |
 
-## Deploy on Vercel
+## API
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Method | Route | Description |
+|--------|-------|-------------|
+| POST | `/api/scans` | Record scan `{ bibNumber, checkpointSlug }` |
+| GET | `/api/scans?limit=20` | Recent scans |
+| GET | `/api/stats` | Aggregate counts |
+| GET | `/api/leaderboard` | Ranked participants |
+| GET | `/api/participants?search=RN` | Search participants |
+| GET | `/api/qr/[bib]` | QR code PNG for a bib |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Seed Data
+
+- 4 checkpoints: Start, CP1, CP2, Finish
+- 50 participants: `RN001` – `RN050`
+
+Reset and re-seed:
+
+```bash
+npm run db:reset
+```
+
+## Tech Stack
+
+- Next.js 16 (App Router) + TypeScript
+- Tailwind CSS v4
+- Prisma + SQLite
+- @zxing/browser (QR scanning)
+- SWR (live polling)
+
+## Production
+
+```bash
+npm run build
+npm start
+```
+
+For Vercel deployment, set `DATABASE_URL` to a persistent SQLite path or switch to PostgreSQL.
